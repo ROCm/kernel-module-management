@@ -122,9 +122,11 @@ jobs:
         env:
           CACHE_HIT:    ${{ steps.cache-check.outputs.cache-hit }}
           FORCE:        ${{ inputs.force_rebuild }}
+          TRIGGER_SHA:  ${{ inputs.trigger_sha }}
+          IMAGE_TAG:    ${{ steps.compute.outputs.image_tag }}
         run: |
           if [[ "${FORCE}" != "true" && "${CACHE_HIT}" == "true" ]]; then
-            echo "::notice::SHA ${{ inputs.trigger_sha }} already published as ${{ steps.compute.outputs.image_tag }} — skipping build."
+            echo "::notice::SHA ${TRIGGER_SHA} already published as ${IMAGE_TAG} — skipping build."
             echo "build_needed=false" >> "$GITHUB_OUTPUT"
           else
             echo "build_needed=true" >> "$GITHUB_OUTPUT"
