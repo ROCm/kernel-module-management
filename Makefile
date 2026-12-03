@@ -379,7 +379,7 @@ signimage-save:
 
 .PHONY: webhookimage-build
 webhookimage-build: ## Build docker image for the webhook server.
-	docker build -f Dockerfile.webhook -t $(WEBHOOK_IMG) --label HOURLY_TAG=$(PROJECT_VERSION) .
+	docker build -f Dockerfile.webhook -t $(WEBHOOK_IMG) --build-arg PROJECT_VERSION=$(PROJECT_VERSION) --label HOURLY_TAG=$(PROJECT_VERSION) .
 
 .PHONY: webhookimage-push
 webhookimage-push: ## Push docker image for the webhook server.
@@ -391,7 +391,7 @@ webhookimage-save: ## Save docker image for the webhook server.
 
 .PHONY: workerimage-build
 workerimage-build: ## Build docker image for worker app.
-	docker build -f Dockerfile.worker -t $(WORKER_IMG) --label HOURLY_TAG=$(PROJECT_VERSION) .
+	docker build -f Dockerfile.worker -t $(WORKER_IMG) --build-arg PROJECT_VERSION=$(PROJECT_VERSION) --label HOURLY_TAG=$(PROJECT_VERSION) .
 
 .PHONY: workerimage-push 
 workerimage-push: ## Push docker image for worker app.

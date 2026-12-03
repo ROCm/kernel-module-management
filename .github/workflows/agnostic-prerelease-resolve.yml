@@ -5,7 +5,7 @@ name: Agnostic Pre-Release Resolve
 # Computes the RC image tag and S3 prefix, then checks whether this git SHA was
 # already published under the same RC so callers can skip redundant builds.
 #
-# Tag format:   {version}-rc{rc_number}          e.g. v1.5.2-rc1
+# Tag format:   {version}-{rc_number}          e.g. v1.5.2-1
 # S3 prefix:    {s3_component_prefix}/pre-release/{image_tag}
 #
 # Mirror of common-infra-operator/nightly-resolve.yml / rocm-resolve.yml for the
@@ -46,16 +46,16 @@ on:
         description: 'Force a build even if this SHA was already published for this RC'
     outputs:
       image_tag:
-        description: 'Full image tag (e.g. v1.5.2-rc1)'
+        description: 'Full image tag (e.g. v1.5.2-1)'
         value: ${{ jobs.resolve.outputs.image_tag }}
       version:
         description: 'Component version (e.g. v1.5.2)'
         value: ${{ jobs.resolve.outputs.version }}
       suffix:
-        description: 'Tag suffix without version prefix (e.g. rc1)'
+        description: 'Tag suffix without version prefix (e.g. 1)'
         value: ${{ jobs.resolve.outputs.suffix }}
       s3_prefix:
-        description: 'Full S3 prefix for this build (e.g. kernel-module-management/pre-release/v1.5.2-rc1)'
+        description: 'Full S3 prefix for this build (e.g. kernel-module-management/pre-release/v1.5.2-1)'
         value: ${{ jobs.resolve.outputs.s3_prefix }}
       build_needed:
         description: 'Whether a build is needed (true/false)'
@@ -67,7 +67,7 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
-      id-token: write  # required for OIDC-based AWS auth
+      actions: read
     outputs:
       image_tag:    ${{ steps.compute.outputs.image_tag }}
       version:      ${{ steps.compute.outputs.version }}
@@ -77,46 +77,54 @@ jobs:
     steps:
       - name: Compute tag and S3 prefix
         id: compute
+        env:
+          VERSION:              ${{ inputs.version }}
+          RC_NUMBER:            ${{ inputs.rc_number }}
+          S3_COMPONENT_PREFIX:  ${{ inputs.s3_component_prefix }}
+          S3_BUCKET:            ${{ inputs.s3_bucket }}
+          COMPONENT:            ${{ inputs.component }}
         run: |
-          VERSION="${{ inputs.version }}"
-          SUFFIX="${{ inputs.rc_number }}"
+          # Validate: version must be vX.Y.Z
+          if ! [[ "${VERSION}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::version must be vX.Y.Z (got '${VERSION}')"
+            exit 1
+          fi
+          # Validate: rc_number must be a positive integer
+          if ! [[ "${RC_NUMBER}" =~ ^[0-9]+$ ]] || [[ "${RC_NUMBER}" -lt 1 ]]; then
+            echo "::error::rc_number must be a positive integer (got '${RC_NUMBER}')"
+            exit 1
+          fi
+
+          SUFFIX="${RC_NUMBER}"
           IMAGE_TAG="${VERSION}-${SUFFIX}"
-          S3_PREFIX="${{ inputs.s3_component_prefix }}/pre-release/${IMAGE_TAG}"
+          S3_PREFIX="${S3_COMPONENT_PREFIX}/pre-release/${IMAGE_TAG}"
 
           echo "image_tag=${IMAGE_TAG}"   >> "$GITHUB_OUTPUT"
           echo "version=${VERSION}"       >> "$GITHUB_OUTPUT"
           echo "suffix=${SUFFIX}"         >> "$GITHUB_OUTPUT"
           echo "s3_prefix=${S3_PREFIX}"   >> "$GITHUB_OUTPUT"
 
-          echo "component : ${{ inputs.component }}"
+          echo "component : ${COMPONENT}"
           echo "image_tag : ${IMAGE_TAG}"
-          echo "s3_prefix : s3://${{ inputs.s3_bucket }}/${S3_PREFIX}"
+          echo "s3_prefix : s3://${S3_BUCKET}/${S3_PREFIX}"
 
-      - name: Configure AWS credentials (OIDC)
-        uses: aws-actions/configure-aws-credentials@e3dd6a429d7300a6a4c196c26e071d42e0343502 # v4.0.2
+      - name: Restore dedup marker (SHA check)
+        id: cache-check
+        if: ${{ !inputs.force_rebuild }}
+        uses: actions/cache/restore@6849a6489940f00c2f30c0fb92c6274307ccb58a # v4.1.2
         with:
-          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
-          aws-region:     ${{ vars.AWS_REGION }}
+          path: .prerelease-marker
+          key: ${{ inputs.component }}-prerelease-${{ steps.compute.outputs.image_tag }}-${{ inputs.trigger_sha }}
+          lookup-only: true
 
-      - name: Check for duplicate build (SHA dedup)
+      - name: Set build_needed
         id: dedup
         env:
-          S3_BUCKET:    ${{ inputs.s3_bucket }}
-          S3_PREFIX:    ${{ steps.compute.outputs.s3_prefix }}
-          TRIGGER_SHA:  ${{ inputs.trigger_sha }}
+          CACHE_HIT:    ${{ steps.cache-check.outputs.cache-hit }}
           FORCE:        ${{ inputs.force_rebuild }}
         run: |
-          if [[ "${FORCE}" == "true" ]]; then
-            echo "Force rebuild requested — skipping dedup check."
-            echo "build_needed=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          META_PATH="s3://${S3_BUCKET}/${S3_PREFIX}/meta/trigger_sha.txt"
-          EXISTING_SHA=$(aws s3 cp "${META_PATH}" - 2>/dev/null || echo "")
-
-          if [[ -n "${EXISTING_SHA}" && "${EXISTING_SHA}" == "${TRIGGER_SHA}" ]]; then
-            echo "::notice::SHA ${TRIGGER_SHA} already published as ${{ steps.compute.outputs.image_tag }} — skipping build."
+          if [[ "${FORCE}" != "true" && "${CACHE_HIT}" == "true" ]]; then
+            echo "::notice::SHA ${{ inputs.trigger_sha }} already published as ${{ steps.compute.outputs.image_tag }} — skipping build."
             echo "build_needed=false" >> "$GITHUB_OUTPUT"
           else
             echo "build_needed=true" >> "$GITHUB_OUTPUT"

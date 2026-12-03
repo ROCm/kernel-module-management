@@ -46,17 +46,26 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Enforce release branch
+        env:
+          KMM_VERSION: ${{ inputs.kmm_version }}
         run: |
-          BRANCH="${GITHUB_REF_NAME}"
-          EXPECTED="release-${{ inputs.kmm_version }}"
-          if [[ "${BRANCH}" != "${EXPECTED}" ]]; then
-            echo "::error::Pre-release builds must run from '${EXPECTED}' (got '${BRANCH}')"
+          # Reject tag refs — GITHUB_REF_NAME is ambiguous between branch and tag names
+          if [[ "${GITHUB_REF_TYPE}" != "branch" ]]; then
+            echo "::error::Must be run from a branch ref, not a tag (ref type: ${GITHUB_REF_TYPE})"
+            exit 1
+          fi
+          EXPECTED="release-${KMM_VERSION}"
+          if [[ "${GITHUB_REF_NAME}" != "${EXPECTED}" ]]; then
+            echo "::error::Must run from '${EXPECTED}' (got '${GITHUB_REF_NAME}')"
             exit 1
           fi
 
   resolve:
     name: Resolve
     needs: branch-guard
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/agnostic-prerelease-resolve.yml
     with:
       component: kmm
@@ -110,3 +119,18 @@ jobs:
       ROCK_CI_S3_SECRET: ${{ secrets.ROCK_CI_S3_SECRET }}
       DOCKER_TOKEN: ${{ secrets.DOCKER_TOKEN }}
       DOCKER_USERNAME: ${{ vars.DOCKER_USERNAME }}
+
+  mark-built:
+    name: Mark Built
+    needs: [resolve, publish]
+    if: needs.publish.result == 'success'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Create marker file
+        run: touch .prerelease-marker
+
+      - name: Save dedup marker to cache
+        uses: actions/cache/save@6849a6489940f00c2f30c0fb92c6274307ccb58a # v4.1.2
+        with:
+          path: .prerelease-marker
+          key: kmm-prerelease-${{ needs.resolve.outputs.image_tag }}-${{ github.sha }}

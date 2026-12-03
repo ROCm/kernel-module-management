@@ -24,6 +24,8 @@ COPY docs.mk docs.mk
 # Copy the .git directory which is needed to store the build info
 COPY .git .git
 
+ARG PROJECT_VERSION
+
 # Build
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 make webhook-server
 
