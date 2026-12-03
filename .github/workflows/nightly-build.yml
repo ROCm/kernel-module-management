@@ -38,7 +38,7 @@ jobs:
     permissions:
       contents: read
       actions: read
-    uses: ROCm/common-infra-operator/.github/workflows/nightly-resolve.yml@c75e208af939ff294e9f96a5ea07ad04414b498f
+    uses: ROCm/common-infra-operator/.github/workflows/nightly-resolve.yml@7cb45883cbdfa8c7ded9b4b1c57b5926641f2621
     with:
       component: kmm
       version: ${{ needs.init.outputs.project_version }}
@@ -65,7 +65,7 @@ jobs:
       contents: read
       id-token: write
       actions: write
-    uses: ROCm/common-infra-operator/.github/workflows/rocm-publish.yml@c75e208af939ff294e9f96a5ea07ad04414b498f
+    uses: ROCm/common-infra-operator/.github/workflows/rocm-publish.yml@7cb45883cbdfa8c7ded9b4b1c57b5926641f2621
     with:
       component: kmm
       image_tag: ${{ needs.resolve.outputs.push_tag }}
@@ -90,7 +90,7 @@ jobs:
     name: Validate
     needs: [resolve, publish]
     if: always() && needs.publish.result == 'success'
-    uses: ROCm/common-infra-operator/.github/workflows/rocm-orchestrator.yml@c75e208af939ff294e9f96a5ea07ad04414b498f
+    uses: ROCm/common-infra-operator/.github/workflows/rocm-orchestrator.yml@7cb45883cbdfa8c7ded9b4b1c57b5926641f2621
     with:
       component: kmm
       scenario: nightly
@@ -100,7 +100,7 @@ jobs:
     name: Summary
     needs: [resolve, build-images, publish, validate]
     if: always() && needs.resolve.outputs.build_needed == 'true'
-    uses: ROCm/common-infra-operator/.github/workflows/nightly-summary.yml@c75e208af939ff294e9f96a5ea07ad04414b498f
+    uses: ROCm/common-infra-operator/.github/workflows/nightly-summary.yml@7cb45883cbdfa8c7ded9b4b1c57b5926641f2621
     with:
       component: kmm
       push_tag: ${{ needs.resolve.outputs.push_tag }}
