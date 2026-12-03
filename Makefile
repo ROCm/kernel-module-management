@@ -174,8 +174,8 @@ docker-build: ## Build docker image with the manager.
 docker-build-all: docker-build webhookimage-build workerimage-build signimage-build ## Build all product container images.
 
 .PHONY: docker-save
-docker-save: 
-	docker save $(IMG) | gzip > kernel-module-management-operator.tar.gz
+docker-save:
+	docker save $(IMG) | gzip > kernel-module-management-operator-$(IMAGE_TAG).tar.gz
 
 .PHONY: docker-build-hub
 docker-build-hub: ## Build docker image with the hub manager.
@@ -375,7 +375,7 @@ signimage-push: ## Push docker image with the signer.
 
 .PHONY: signimage-save
 signimage-save:
-	docker save $(SIGNER_IMG) | gzip > kernel-module-management-signimage.tar.gz
+	docker save $(SIGNER_IMG) | gzip > kernel-module-management-signimage-$(IMAGE_TAG).tar.gz
 
 .PHONY: webhookimage-build
 webhookimage-build: ## Build docker image for the webhook server.
@@ -386,8 +386,8 @@ webhookimage-push: ## Push docker image for the webhook server.
 	docker push $(WEBHOOK_IMG)
 
 .PHONY: webhookimage-save
-webhookimage-save: ## Push docker image for the webhook server.
-	docker save $(WEBHOOK_IMG) | gzip > kernel-module-management-webhook-server.tar.gz
+webhookimage-save: ## Save docker image for the webhook server.
+	docker save $(WEBHOOK_IMG) | gzip > kernel-module-management-webhook-server-$(IMAGE_TAG).tar.gz
 
 .PHONY: workerimage-build
 workerimage-build: ## Build docker image for worker app.
@@ -398,8 +398,8 @@ workerimage-push: ## Push docker image for worker app.
 	docker push $(WORKER_IMG)
 
 .PHONY: workerimage-save
-workerimage-save: ## Push docker image for the worker.
-	docker save $(WORKER_IMG) | gzip > kernel-module-management-worker.tar.gz
+workerimage-save: ## Save docker image for the worker.
+	docker save $(WORKER_IMG) | gzip > kernel-module-management-worker-$(IMAGE_TAG).tar.gz
 
 operatorhub-release:
 	IMG=$(IMG) HUB_IMG=$(HUB_IMG) WORKER_IMG=$(WORKER_IMG) SIGNER_IMG=$(SIGNER_IMG) VERSION=$(VERSION) ./hack/release-operatorhub
