@@ -26,7 +26,7 @@ on:
       rc_number:
         required: true
         type: string
-        description: 'RC label string (e.g. rc1, rc2) — appended directly to version'
+        description: 'Sequential RC number (e.g. 1, 2, 3) — appended to version: v1.5.2-1'
       s3_component_prefix:
         required: true
         type: string

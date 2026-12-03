@@ -3,14 +3,14 @@ name: KMM Pre-Release Build
 # Triggered manually from a release-vX.Y.Z branch to publish an RC image set.
 #
 # Tag scheme (ROCm-agnostic, consistent with DME/DCM RC convention):
-#   {kmm_version}-{rc_number}  e.g.  v1.5.2-rc1
+#   {kmm_version}-{rc_number}  e.g.  v1.5.2-1
 #
 # Docker Hub:
-#   rocm/kernel-module-management-{operator,signimage,webhook-server,worker}:v1.5.2-rc1
-#   amdpsdo/kernel-module-management-{...}:v1.5.2-rc1
+#   rocm/kernel-module-management-{operator,signimage,webhook-server,worker}:v1.5.2-1
+#   amdpsdo/kernel-module-management-{...}:v1.5.2-1
 #
 # S3 (CloudFront):
-#   kernel-module-management/pre-release/v1.5.2-rc1/
+#   kernel-module-management/pre-release/v1.5.2-1/
 #
 # Resolve step uses ./.github/workflows/agnostic-prerelease-resolve.yml which is
 # intended to be contributed to ROCm/common-infra-operator once validated here.
@@ -23,7 +23,7 @@ on:
         required: true
         type: string
       rc_number:
-        description: 'RC label (e.g. rc1, rc2) — appended to version: v1.5.2-rc1'
+        description: 'Sequential RC number (e.g. 1, 2, 3) — appended to version: v1.5.2-1'
         required: true
         type: string
       force_rebuild:
