@@ -25,6 +25,9 @@ COPY docs.mk docs.mk
 # Copy the .git directory which is needed to store the build info
 COPY .git .git
 
+ARG PROJECT_VERSION
+ENV PROJECT_VERSION=${PROJECT_VERSION}
+
 # Build
 RUN ["make", "worker"]
 

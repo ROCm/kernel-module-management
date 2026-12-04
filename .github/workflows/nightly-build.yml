@@ -2,7 +2,7 @@ name: Nightly Build
 
 on:
   schedule:
-    - cron: '0 13 * * *'
+    - cron: '0 7 * * *'
   workflow_dispatch:
 
 concurrency:
@@ -28,7 +28,7 @@ jobs:
       - name: Read project version
         id: version
         run: |
-          VERSION=$(grep -m1 'VERSION ?=' Makefile | awk '{print $NF}')
+          VERSION=$(grep -m1 'PROJECT_VERSION ?=' Makefile | awk '{print $NF}')
           echo "project_version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "Project version: ${VERSION}"
 
@@ -77,10 +77,14 @@ jobs:
       artifact_names: build-images-${{ needs.resolve.outputs.push_tag }}
       s3_file_globs: "*.tar.gz"
       docker_images: |
-        kernel-module-management-operator.tar.gz|rocm/kernel-module-management-operator:${{ needs.resolve.outputs.push_tag }}|amdpsdo/kernel-module-management-operator:${{ needs.resolve.outputs.push_tag }}|false
-        kernel-module-management-signimage.tar.gz|rocm/kernel-module-management-signimage:${{ needs.resolve.outputs.push_tag }}|amdpsdo/kernel-module-management-signimage:${{ needs.resolve.outputs.push_tag }}|false
-        kernel-module-management-webhook-server.tar.gz|rocm/kernel-module-management-webhook-server:${{ needs.resolve.outputs.push_tag }}|amdpsdo/kernel-module-management-webhook-server:${{ needs.resolve.outputs.push_tag }}|false
-        kernel-module-management-worker.tar.gz|rocm/kernel-module-management-worker:${{ needs.resolve.outputs.push_tag }}|amdpsdo/kernel-module-management-worker:${{ needs.resolve.outputs.push_tag }}|false
+        kernel-module-management-operator-${{ needs.resolve.outputs.push_tag }}.tar.gz|rocm/kernel-module-management-operator:${{ needs.resolve.outputs.push_tag }}|rocm/kernel-module-management-operator:nightly-${{ needs.resolve.outputs.date }}|false
+        kernel-module-management-operator-${{ needs.resolve.outputs.push_tag }}.tar.gz|rocm/kernel-module-management-operator:${{ needs.resolve.outputs.push_tag }}|amdpsdo/kernel-module-management-operator:${{ needs.resolve.outputs.push_tag }}|false
+        kernel-module-management-signimage-${{ needs.resolve.outputs.push_tag }}.tar.gz|rocm/kernel-module-management-signimage:${{ needs.resolve.outputs.push_tag }}|rocm/kernel-module-management-signimage:nightly-${{ needs.resolve.outputs.date }}|false
+        kernel-module-management-signimage-${{ needs.resolve.outputs.push_tag }}.tar.gz|rocm/kernel-module-management-signimage:${{ needs.resolve.outputs.push_tag }}|amdpsdo/kernel-module-management-signimage:${{ needs.resolve.outputs.push_tag }}|false
+        kernel-module-management-webhook-server-${{ needs.resolve.outputs.push_tag }}.tar.gz|rocm/kernel-module-management-webhook-server:${{ needs.resolve.outputs.push_tag }}|rocm/kernel-module-management-webhook-server:nightly-${{ needs.resolve.outputs.date }}|false
+        kernel-module-management-webhook-server-${{ needs.resolve.outputs.push_tag }}.tar.gz|rocm/kernel-module-management-webhook-server:${{ needs.resolve.outputs.push_tag }}|amdpsdo/kernel-module-management-webhook-server:${{ needs.resolve.outputs.push_tag }}|false
+        kernel-module-management-worker-${{ needs.resolve.outputs.push_tag }}.tar.gz|rocm/kernel-module-management-worker:${{ needs.resolve.outputs.push_tag }}|rocm/kernel-module-management-worker:nightly-${{ needs.resolve.outputs.date }}|false
+        kernel-module-management-worker-${{ needs.resolve.outputs.push_tag }}.tar.gz|rocm/kernel-module-management-worker:${{ needs.resolve.outputs.push_tag }}|amdpsdo/kernel-module-management-worker:${{ needs.resolve.outputs.push_tag }}|false
     secrets:
       ROCK_CI_S3_SECRET: ${{ secrets.ROCK_CI_S3_SECRET }}
       DOCKER_TOKEN: ${{ secrets.DOCKER_TOKEN }}
@@ -115,7 +119,11 @@ jobs:
         Publish|${{ needs.publish.result }}
         Validate|${{ needs.validate.result }}
       docker_images: |
+        rocm/kernel-module-management-operator:nightly-${{ needs.resolve.outputs.date }}
         amdpsdo/kernel-module-management-operator:${{ needs.resolve.outputs.push_tag }}
+        rocm/kernel-module-management-signimage:nightly-${{ needs.resolve.outputs.date }}
         amdpsdo/kernel-module-management-signimage:${{ needs.resolve.outputs.push_tag }}
+        rocm/kernel-module-management-webhook-server:nightly-${{ needs.resolve.outputs.date }}
         amdpsdo/kernel-module-management-webhook-server:${{ needs.resolve.outputs.push_tag }}
+        rocm/kernel-module-management-worker:nightly-${{ needs.resolve.outputs.date }}
         amdpsdo/kernel-module-management-worker:${{ needs.resolve.outputs.push_tag }}

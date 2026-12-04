@@ -1,9 +1,10 @@
-# VERSION defines the project version for the bundle.
-# Update this value when you upgrade the version of your project.
-# To re-generate a bundle for another specific version without changing the standard setup, you can:
-# - use the VERSION as arg of the bundle target (e.g make bundle VERSION=0.0.2)
-# - use environment variables to overwrite this value (e.g export VERSION=0.0.2)
-VERSION ?= 0.0.1
+# PROJECT_VERSION is the canonical version for all KMM images and binaries.
+# It must carry a v-prefix (e.g. v1.5.2). Run hack/bump-version.sh to update.
+PROJECT_VERSION ?= v1.5.2
+
+# VERSION is the bare semver without v-prefix required by operator-sdk bundle generation.
+# Always derived from PROJECT_VERSION; do not set it directly.
+VERSION := $(patsubst v%,%,$(PROJECT_VERSION))
 
 # CHANNELS define the bundle channels used in the bundle.
 # Add a new line here if you would like to change its default config. (E.g CHANNELS = "candidate,fast,stable")
@@ -153,10 +154,10 @@ manager-hub: $(shell find -name "*.go") go.mod go.sum  ## Build manager-hub bina
 	go build -mod=mod -o $@ ./cmd/manager-hub
 
 webhook-server: $(shell find -name "*.go") go.mod go.sum  ## Build webhook-server binary.
-	go build -mod=mod -ldflags="-X main.Version=$(VERSION)" -o $@ ./cmd/webhook-server
+	go build -mod=mod -ldflags="-X main.Version=$(PROJECT_VERSION)" -o $@ ./cmd/webhook-server
 
 worker: $(shell find -name "*.go") go.mod go.sum  ## Build worker binary.
-	go build -mod=mod -ldflags="-X main.Version=$(VERSION)" -o $@ ./cmd/worker
+	go build -mod=mod -ldflags="-X main.Version=$(PROJECT_VERSION)" -o $@ ./cmd/worker
 
 .PHONY: run
 run: manifests generate fmt vet ## Run a controller from your host.
@@ -164,7 +165,7 @@ run: manifests generate fmt vet ## Run a controller from your host.
 
 .PHONY: docker-build
 docker-build: ## Build docker image with the manager.
-	docker build -t $(IMG) --build-arg TARGET=manager --label HOURLY_TAG=$(VERSION) .
+	docker build -t $(IMG) --build-arg TARGET=manager --label HOURLY_TAG=$(PROJECT_VERSION) .
 
 # A Go version bump touches every Dockerfile, but `docker-build` compiles only
 # the manager. This builds the full product image set so a bump that breaks the
@@ -173,12 +174,12 @@ docker-build: ## Build docker image with the manager.
 docker-build-all: docker-build webhookimage-build workerimage-build signimage-build ## Build all product container images.
 
 .PHONY: docker-save
-docker-save: 
-	docker save $(IMG) | gzip > kernel-module-management-operator.tar.gz
+docker-save:
+	docker save $(IMG) | gzip > kernel-module-management-operator-$(IMAGE_TAG).tar.gz
 
 .PHONY: docker-build-hub
 docker-build-hub: ## Build docker image with the hub manager.
-	docker build -t $(HUB_IMG) --build-arg TARGET=manager-hub --label HOURLY_TAG=$(VERSION) .
+	docker build -t $(HUB_IMG) --build-arg TARGET=manager-hub --label HOURLY_TAG=$(PROJECT_VERSION) .
 
 .PHONY: docker-push
 docker-push: ## Push docker image with the manager.
@@ -364,9 +365,9 @@ catalog-build: opm ## Build a catalog image.
 catalog-push: ## Push a catalog image.
 	$(MAKE) docker-push IMG=$(CATALOG_IMG)
 
-.PHONY: signimage-build 
+.PHONY: signimage-build
 signimage-build: ## Build docker image with the signer.
-	docker build -f Dockerfile.signimage -t $(SIGNER_IMG) --label HOURLY_TAG=$(VERSION) .
+	docker build -f Dockerfile.signimage -t $(SIGNER_IMG) --label HOURLY_TAG=$(PROJECT_VERSION) .
 
 .PHONY: signimage-push 
 signimage-push: ## Push docker image with the signer.
@@ -374,31 +375,31 @@ signimage-push: ## Push docker image with the signer.
 
 .PHONY: signimage-save
 signimage-save:
-	docker save $(SIGNER_IMG) | gzip > kernel-module-management-signimage.tar.gz
+	docker save $(SIGNER_IMG) | gzip > kernel-module-management-signimage-$(IMAGE_TAG).tar.gz
 
 .PHONY: webhookimage-build
 webhookimage-build: ## Build docker image for the webhook server.
-	docker build -f Dockerfile.webhook -t $(WEBHOOK_IMG) --label HOURLY_TAG=$(VERSION) .
+	docker build -f Dockerfile.webhook -t $(WEBHOOK_IMG) --build-arg PROJECT_VERSION=$(PROJECT_VERSION) --label HOURLY_TAG=$(PROJECT_VERSION) .
 
 .PHONY: webhookimage-push
 webhookimage-push: ## Push docker image for the webhook server.
 	docker push $(WEBHOOK_IMG)
 
 .PHONY: webhookimage-save
-webhookimage-save: ## Push docker image for the webhook server.
-	docker save $(WEBHOOK_IMG) | gzip > kernel-module-management-webhook-server.tar.gz
+webhookimage-save: ## Save docker image for the webhook server.
+	docker save $(WEBHOOK_IMG) | gzip > kernel-module-management-webhook-server-$(IMAGE_TAG).tar.gz
 
-.PHONY: workerimage-build 
+.PHONY: workerimage-build
 workerimage-build: ## Build docker image for worker app.
-	docker build -f Dockerfile.worker -t $(WORKER_IMG) --label HOURLY_TAG=$(VERSION) .
+	docker build -f Dockerfile.worker -t $(WORKER_IMG) --build-arg PROJECT_VERSION=$(PROJECT_VERSION) --label HOURLY_TAG=$(PROJECT_VERSION) .
 
 .PHONY: workerimage-push 
 workerimage-push: ## Push docker image for worker app.
 	docker push $(WORKER_IMG)
 
 .PHONY: workerimage-save
-workerimage-save: ## Push docker image for the worker.
-	docker save $(WORKER_IMG) | gzip > kernel-module-management-worker.tar.gz
+workerimage-save: ## Save docker image for the worker.
+	docker save $(WORKER_IMG) | gzip > kernel-module-management-worker-$(IMAGE_TAG).tar.gz
 
 operatorhub-release:
 	IMG=$(IMG) HUB_IMG=$(HUB_IMG) WORKER_IMG=$(WORKER_IMG) SIGNER_IMG=$(SIGNER_IMG) VERSION=$(VERSION) ./hack/release-operatorhub

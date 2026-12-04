@@ -22,7 +22,7 @@ jobs:
       - name: Build all KMM images
         env:
           IMAGE_TAG: ${{ inputs.push_tag }}
-          VERSION: ${{ inputs.push_tag }}
+          PROJECT_VERSION: ${{ inputs.push_tag }}
         run: .github/scripts/build-images.sh
 
       - name: Upload image artifacts
@@ -31,7 +31,7 @@ jobs:
           name: build-images-${{ inputs.push_tag }}
           retention-days: 1
           path: |
-            kernel-module-management-operator.tar.gz
-            kernel-module-management-signimage.tar.gz
-            kernel-module-management-webhook-server.tar.gz
-            kernel-module-management-worker.tar.gz
+            kernel-module-management-operator-${{ inputs.push_tag }}.tar.gz
+            kernel-module-management-signimage-${{ inputs.push_tag }}.tar.gz
+            kernel-module-management-webhook-server-${{ inputs.push_tag }}.tar.gz
+            kernel-module-management-worker-${{ inputs.push_tag }}.tar.gz
