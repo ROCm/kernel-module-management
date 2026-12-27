@@ -95,7 +95,7 @@ jobs:
       contents: read
       id-token: write
       actions: write
-    uses: ROCm/common-infra-operator/.github/workflows/rocm-publish.yml@0221c02f3312bd31f1896a1de189f0027d57ed5d
+    uses: ROCm/common-infra-operator/.github/workflows/rocm-publish.yml@cdd9c9a95c45b120f2d45914b1d395c0c4a10bf5
     with:
       component: kmm
       image_tag: ${{ needs.resolve.outputs.image_tag }}
